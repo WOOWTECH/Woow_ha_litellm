@@ -42,7 +42,7 @@ configuration:
       帳號的週額度用完（429 usage_limit_reached）時會冷卻最長 15 分鐘，可用 env_vars 的
       WOOW_USAGE_LIMIT_COOLDOWN_MAX_SECONDS 調整（0＝關閉）。
   api_docs:
-    name: API 文件頁
+    name: API 說明頁（/docs）
     description: >-
       開啟 /docs 等 API 文件頁。預設關閉；同一台 HA 的其他 add-on 都連得到 4000，開了就多一個可被探查的頁面。
   env_vars:
