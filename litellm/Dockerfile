@@ -123,7 +123,7 @@ RUN python -I /usr/share/woow-litellm/patches/apply_stream_slot_release.py
 # Preserve system input instructions on the ChatGPT Responses backend.
 RUN python -I /usr/share/woow-litellm/patches/apply_chatgpt_system_role.py
 
-ARG BUILD_VERSION=0.1.15
+ARG BUILD_VERSION=0.1.16
 ARG BUILD_REF=unknown
 ARG BUILD_ARCH=amd64
 # CI supplies the actual UTC build time; do not inherit the base image creation date.

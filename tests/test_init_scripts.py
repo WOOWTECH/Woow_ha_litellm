@@ -129,6 +129,20 @@ def sup():
 
 
 # ── first boot, env dirs (§7.2 table) ─────────────────────────────────────────
+@pytest.mark.parametrize("hour", range(1, 25))
+def test_existing_session_duration_reaches_litellm_unchanged(box, hour):
+    value = f"{hour}h"
+    box.options(DEFAULT_OPTIONS, ui_session_duration=value)
+    box.ok("env")
+    assert box.envdir("litellm")["LITELLM_UI_SESSION_DURATION"] == value
+
+
+def test_missing_session_duration_uses_four_hours(box):
+    box.options({k: v for k, v in DEFAULT_OPTIONS.items() if k != "ui_session_duration"})
+    box.ok("env")
+    assert box.envdir("litellm")["LITELLM_UI_SESSION_DURATION"] == "4h"
+
+
 def test_first_boot_local_mode_env_complete(box):
     box.boot()
     lit, mig = box.envdir("litellm"), box.envdir("litellm-migrate")
@@ -342,6 +356,10 @@ def test_upstream_guard_switch_values_checked(box, key, value):
         ({"ui_password": "short"}, "ui_password"),
         ({"ui_session_duration": "25h"}, "ui_session_duration"),
         ({"ui_session_duration": "0h"}, "ui_session_duration"),
+        ({"ui_session_duration": "01h"}, "ui_session_duration"),
+        ({"ui_session_duration": "4H"}, "ui_session_duration"),
+        ({"ui_session_duration": "4h "}, "ui_session_duration"),
+        ({"ui_session_duration": 4}, "ui_session_duration"),
         ({"log_level": "debug"}, "log_level"),
         ({"spend_logs_retention": "30m"}, "spend_logs_retention"),
         ({"spend_logs_cleanup_cron": "30 3 * *"}, "spend_logs_cleanup_cron"),
