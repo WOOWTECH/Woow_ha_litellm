@@ -18,7 +18,7 @@ configuration:
       admin UI session. No leading or trailing whitespace.
   ui_session_duration:
     name: Admin UI session length
-    description: How long an admin UI sign-in lasts, 1h to 24h (default 4h).
+    description: Choose how long an admin UI session lasts, from 1h to 24h in one-hour steps. The default is 4h.
   log_level:
     name: Log level
     description: >-

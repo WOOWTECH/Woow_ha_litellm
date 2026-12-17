@@ -92,6 +92,17 @@ def test_option_defaults():
     assert json.loads((REPO / "tests/fixtures/options.default.json").read_text()) == o
 
 
+def test_admin_session_choices_keep_the_hourly_contract():
+    values = [f"{hour}h" for hour in range(1, 25)]
+    assert CONFIG["schema"]["ui_session_duration"] == "list(" + "|".join(values) + ")"
+    assert CONFIG["options"]["ui_session_duration"] == "4h"
+    for lang, label in (("zh-Hant", "後台登入有效時間"), ("en", "Admin UI session length")):
+        tr = yaml.safe_load((ADDON / f"translations/{lang}.yaml").read_text())
+        field = tr["configuration"]["ui_session_duration"]
+        assert field["name"] == label
+        assert re.findall(r"[0-9]+h", field["description"]) == ["1h", "24h", "4h"]
+
+
 @pytest.mark.parametrize("lang", ["en", "zh-Hant"])
 def test_translations_cover_schema_and_ports(lang):
     tr = yaml.safe_load((ADDON / f"translations/{lang}.yaml").read_text())

@@ -141,7 +141,7 @@ OpenAI 相容端點在 `/v1`。**請在 LiteLLM 為每個用途建立虛擬 key*
 | `master_key` | 空白 | 空白＝沿用已存的值；填 `sk-…` 換新的 |
 | `ui_username` | `admin` | 後台帳號 |
 | `ui_password` | 空白 | 空白＝沿用已存的值；至少 12 字，前後不可有空白 |
-| `ui_session_duration` | `4h` | 後台登入有效時間，1h–24h |
+| `ui_session_duration` | `4h` | 後台登入有效時間。從 1h 到 24h 逐小時選擇，原本有效的設定可繼續使用。 |
 | `log_level` | `warning` | `error` 或 `warning`；網址一律不寫進記錄 |
 | `spend_logs_retention` | `30d` | 用量紀錄保留期間 |
 | `spend_logs_cleanup_cron` | `30 3 * * *` | 清理時間（HA 時區）；請避開自動備份時段，星期用 `mon`、`sun` 等縮寫 |

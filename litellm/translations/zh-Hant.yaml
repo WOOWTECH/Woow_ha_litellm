@@ -15,7 +15,7 @@ configuration:
       前後不可有空白。更改並重新啟動後，所有後台登入會被登出。
   ui_session_duration:
     name: 後台登入有效時間
-    description: 後台登入一次可以用多久，1h 到 24h（預設 4h）。
+    description: 以 1 小時為單位選擇後台登入有效時間，範圍為 1h 到 24h，預設為 4h。
   log_level:
     name: 記錄等級
     description: >-
