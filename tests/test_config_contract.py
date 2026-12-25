@@ -302,6 +302,8 @@ def test_plugin_copy_matches_lock():
         "woow_reasoning.py",
         "woow_unpriced.py",
         "woow_upstream_errors.py",
+        "woow_health_pricing.py",
+        "woow_budget_count.py",
     }
     assert {p.name for p in dest.iterdir()} == set(PLUGIN_LOCK["files"])
     for name, want in PLUGIN_LOCK["files"].items():

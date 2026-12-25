@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.17
+
+2026-12-25
+
+Woow 外掛同步到 woow-paas-charts 0.3.22 `d6932b8`（woow release train 清冊，機器人 PR）。
+
+### 修正（外掛，與 Woow PaaS chart 0.3.22 同一份檔案）
+
+- 健康檢查不再把模型自己設定的價格寫進 LiteLLM 的共用價目表。之前對有自訂價格的模型跑健康檢查，同一個後端的其他模型會被改成那個價格（外掛 0.3.18）。
+- 有預算的金鑰送出 `tool_choice` 指定非函式工具的請求時，預算估算不再退回整個模型的輸入上限，請求不會再被誤擋（外掛 0.3.22）。
+
+兩項預設都開，跟 PaaS 一樣；要退回舊行為可在 `env_vars` 設 `WOOW_HEALTH_PRICE_GUARD=off` 或 `WOOW_BUDGET_TOOL_CHOICE_COUNT=off`。PaaS 專用的會員遮罩與斷線停止上游不在這個 add-on。
+
 ## 0.1.16
 
 2026-12-17
