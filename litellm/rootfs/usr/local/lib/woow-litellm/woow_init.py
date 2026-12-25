@@ -86,8 +86,9 @@ RESERVED_PREFIXES = (
 # Rollback switches an operator may set through env_vars to change a behaviour back without a new
 # image: the upstream guard (apply_upstream_guard.py) and the shared Woow plugin modules
 # (reasoning floor, unpriced-model warning, upstream retry hints/timeouts, request body cap, dashboard
-# cookie hardening, exhausted-quota cooldown); every other WOOW_* name stays reserved. Allowed values,
-# None for a non-negative token count, or a compiled pattern for a number.
+# cookie hardening, exhausted-quota cooldown, health-check price guard, tool_choice budget count);
+# every other WOOW_* name stays reserved. Allowed values, None for a non-negative token count, or a
+# compiled pattern for a number.
 SIZE_MB_RE = re.compile(r"^(0|[1-9][0-9]{0,3})(\.[0-9]{1,2})?$")
 SECONDS_RE = re.compile(r"^(0|[1-9][0-9]{0,4})$")
 USAGE_LIMIT_MAX_SECONDS = 86400  # one day: what woow_usage_limit cuts larger values to
@@ -109,6 +110,8 @@ GUARD_ENV = {
     "WOOW_MAX_REQUEST_SIZE_MB": SIZE_MB_RE,
     "WOOW_UI_TOKEN_HTTPONLY": ("false", "true"),
     "WOOW_USAGE_LIMIT_COOLDOWN_MAX_SECONDS": SECONDS_RE,
+    "WOOW_HEALTH_PRICE_GUARD": ("on", "off"),
+    "WOOW_BUDGET_TOOL_CHOICE_COUNT": ("on", "off"),
 }
 TOKEN_COUNT_RE = re.compile(r"^[0-9]{1,7}$")
 
@@ -569,6 +572,14 @@ def litellm_env(opts: dict) -> dict[str, str]:
                 # The add-on sets no router_settings, so LiteLLM's own defaults apply: a 429 cools the
                 # deployment down at once (no allowed_fails), the header decides how long.
                 "WOOW_USAGE_LIMIT_COOLDOWN_MAX_SECONDS": "900",
+                # Plugin 0.3.18: a health check runs without the model's own configured prices, so it
+                # can no longer write them into LiteLLM's shared price table for every model on the
+                # same backend (the PaaS half-price incident of 2026-12-19). On, as in the PaaS chart.
+                "WOOW_HEALTH_PRICE_GUARD": "on",
+                # Plugin 0.3.22: the budget estimate also counts a request whose tool_choice names a
+                # non-function tool (LiteLLM's token_counter rejects it and the estimate fell back to the
+                # model's whole input window, so a budgeted key was refused). On, as in the PaaS chart.
+                "WOOW_BUDGET_TOOL_CHOICE_COUNT": "on",
             }
         )
     for item in opts["env_vars"]:

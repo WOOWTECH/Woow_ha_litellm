@@ -18,6 +18,7 @@ ENV_NAMES = (
     "WOOW_REASONING_MIN_OUTPUT_MODE", "WOOW_REASONING_MIN_OUTPUT_TOKENS", "WOOW_REASONING_MODEL_PATTERNS",
     "WOOW_UNPRICED_MODEL_MODE", "WOOW_FORWARD_RETRY_AFTER", "WOOW_UPSTREAM_TIMEOUT_STATUS",
     "WOOW_MAX_REQUEST_SIZE_MB", "WOOW_UI_TOKEN_HTTPONLY", "WOOW_USAGE_LIMIT_COOLDOWN_MAX_SECONDS",
+    "WOOW_HEALTH_PRICE_GUARD", "WOOW_BUDGET_TOOL_CHOICE_COUNT",
 )
 
 
@@ -52,6 +53,21 @@ def test_written_values_equal_the_plugin_defaults(box, clean_env):
     assert unpriced.mode() == env["WOOW_UNPRICED_MODEL_MODE"]
     assert upstream.forward_enabled() is (env["WOOW_FORWARD_RETRY_AFTER"] == "true")
     assert upstream.timeout_status() == int(env["WOOW_UPSTREAM_TIMEOUT_STATUS"])
+
+
+@pytest.mark.parametrize("name, module", [("WOOW_HEALTH_PRICE_GUARD", "woow_health_pricing"),
+                                          ("WOOW_BUDGET_TOOL_CHOICE_COUNT", "woow_budget_count")])
+def test_on_off_plugin_switches_reach_the_module(box, clean_env, monkeypatch, name, module):
+    mod = load(module)
+    assert mod.ENV == name
+    env = addon_env(box)
+    assert env[name] == "on"
+    monkeypatch.setenv(name, env[name])
+    assert mod.enabled() is True
+    box.options(DEFAULT_OPTIONS, env_vars=[{"key": name, "value": "off"}])
+    assert addon_env(box)[name] == "off"
+    monkeypatch.setenv(name, "off")
+    assert mod.enabled() is False
 
 
 def test_usage_limit_cooldown_is_the_paas_default_and_the_plugin_reads_it(box, clean_env, monkeypatch):
