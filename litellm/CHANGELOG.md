@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.17
+
+- Woow 外掛同步到 woow-paas-charts d6932b8d60（woow release train 清冊）。合併前請改成實際變更說明。
+
 ## 0.1.16
 
 2026-12-17
