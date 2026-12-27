@@ -16,14 +16,16 @@ LiteLLM 版本與 Woow PaaS 相同（1.104.0），一起升版；也帶同一套
 - Home Assistant **2026.5.0 以上**（較舊的 Core 會把 add-on 的設定值給一般使用者看，所以不允許安裝）。
 - 只支援 **amd64**。
 - 記憶體：LiteLLM 加資料庫閒置時約 0.7–1 GB；建議主機有 4 GB 以上，2 GB 的主機不建議。
-- 第一次下載映像約 500 MB。
+- 第一次下載映像約 730 MB（壓縮後），解開後在主機上約占 3.2 GB；安裝前請確認 HA 的資料磁碟還有 4 GB 以上可用。
 
 ## 安裝
 
-1. 加入 WOOW App Store：設定 → 應用程式 → 安裝應用程式 → 右上角選單 →「Repositories」，
-   加入 `https://github.com/WOOWTECH/Woow_HA_App_Store`（或在 HA 終端機執行
+1. 加入 WOOW App Store：設定 → 應用程式 → 應用程式商店 → 右上角選單 →「Repositories」，在開啟的頁面按「+ 新增」，
+   填入 `https://github.com/WOOWTECH/Woow_HA_App_Store`（或在 HA 終端機執行
    `ha store add https://github.com/WOOWTECH/Woow_HA_App_Store`）。
 2. 在商店清單找到 Woow LiteLLM，按安裝。
+3. 安裝完成後，在 add-on 的「資訊」分頁打開「在側邊欄顯示」（預設是關的，關著時側邊欄不會出現「LiteLLM」；
+   也可以用同一頁的「開啟網頁介面」）。建議一併打開「Watchdog」。
 
 **之前裝過私人測試版的主機**：當時為了拉私人映像在 Supervisor 加過 `ghcr.io` 的憑證；映像公開後不再需要。
 這組憑證會套用到這台 HA 從 `ghcr.io` 拉的所有映像，沒有其他用途的話建議移除：在 HA 終端機執行
@@ -38,6 +40,10 @@ LiteLLM 版本與 Woow PaaS 相同（1.104.0），一起升版；也帶同一套
 2. 建立資料庫並套用 LiteLLM 的全部 migration（第一次約 2–5 分鐘，期間側邊欄顯示「LiteLLM 啟動中」）。
 3. 啟動 LiteLLM。
 
+第一次啟動的日誌裡會出現幾行 PostgreSQL 的 `relation ... does not exist`，以及 LiteLLM 的
+`prisma schema out of sync with db`；這是建立資料表與索引的過程，幾秒後會看到 `woow-spendlogs-indexes: index ... built`，
+不是安裝失敗。
+
 **後台帳號**預設 `admin`；**後台密碼**與 **master key** 在 Home Assistant 2026.5.0、Supervisor 2026.07.0
 以上時，會自動寫回 add-on 的「設定」分頁（只寫一次）。只有 HA 管理員看得到設定分頁。
 
@@ -50,6 +56,8 @@ LiteLLM 版本與 Woow PaaS 相同（1.104.0），一起升版；也帶同一套
 
 側邊欄的「LiteLLM」直接開啟 LiteLLM 管理介面，用上面的後台帳號密碼登入（HA 預設登入有效 4 小時，Woow PaaS 預設 24 小時；可在設定調整）。
 
+- 登入後 LiteLLM 會顯示紅色橫幅，建議設定 `general_settings.disable_env_credential_login`，以及「有新版本」的提示：
+  本 add-on 以環境變數提供後台帳號，LiteLLM 版本與 Woow PaaS 一起升級，這兩個提示都是預期的，可以忽略。
 - 某次開機若在 60 秒內取不到側邊欄位址，那次會改顯示說明頁；**重新啟動 add-on** 即可恢復。
 - 安全提醒：側邊欄與 HA 前端同源，HA 前端上的其他腳本（自訂卡片、其他 add-on 的頁面）理論上讀得到後台登入。
   請只安裝可信任的自訂元件與 add-on；需要長時間操作時改用區網或 Cloudflare Tunnel 開啟。
