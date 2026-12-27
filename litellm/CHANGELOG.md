@@ -15,6 +15,8 @@
 
 - 沒有點的單字主機名一律當成內部主機，所以 `s3://my-bucket/…`、`gs://bucket/…` 這類 scheme 後面接沒有點的名字的網址，在用戶端錯誤訊息裡也會被遮，例如 `s3://my-bucket/a.json` 會變成 `s3://[redacted-host]/a.json`（路徑保留）。名字有點的（`s3://my.bucket.example/x`）不受影響。用戶端除錯時看不到 bucket 名稱，請改看 add-on 日誌。
 
+## 0.1.17
+
 2026-12-25
 
 Woow 外掛同步到 woow-paas-charts 0.3.22 `d6932b8`（woow release train 清冊，機器人 PR）。
