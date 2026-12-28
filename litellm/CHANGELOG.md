@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.18
+
+2026-12-27
+
+### 修正（HA 建置補丁 `woow_client_guard.py`；Podman 與 PaaS 映像照這份複製）
+
+- 用戶端看到的錯誤訊息（各 API 路由的錯誤、串流錯誤，以及 `/health` 結果裡的錯誤）遮內部主機時，改成認得任何 `scheme://` 網址。之前只認 `http`／`ws`／`grpc`，上游錯誤如果帶著 `postgresql://帳號:密碼@litellm-postgres.svc:5432/litellm` 這種資料庫網址，內部主機名會原樣出現在用戶端。
+- 現在 postgresql、postgres+asyncpg、redis、rediss、mysql、amqp、mongodb、mongodb+srv 等任何 scheme 的網址，內部主機都換成 `[redacted-host]`，前面的 `帳號:密碼@` 一起拿掉，連接埠保留。例如上面那個網址會變成 `postgresql://[redacted-host]:5432/litellm`。用逗號列出的多台主機（`mongodb://h1:27017,h2:27017/db`）逐台判斷。
+- 內部主機的判斷跟原本一樣：`.svc`、`.cluster.local`、`.local`、`.internal`、`.lan`、`.ts.net` 等字尾，私有／迴路／link-local／CGNAT IP，以及沒有點的單字主機名。
+- 公開網址不變，例如 `https://openrouter.ai/api/v1`、`postgresql://db.example.com:5432/x`。
+
+### 行為改變
+
+- 沒有點的單字主機名一律當成內部主機，所以 `s3://my-bucket/…`、`gs://bucket/…` 這類 scheme 後面接沒有點的名字的網址，在用戶端錯誤訊息裡也會被遮，例如 `s3://my-bucket/a.json` 會變成 `s3://[redacted-host]/a.json`（路徑保留）。名字有點的（`s3://my.bucket.example/x`）不受影響。用戶端除錯時看不到 bucket 名稱，請改看 add-on 日誌。
+
 ## 0.1.17
 
 2026-12-25

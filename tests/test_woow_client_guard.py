@@ -121,6 +121,55 @@ def test_public_hosts_stay(public):
     assert guard.client_error_message(f'see {public} now') == f'see {public} now'
 
 
+# Any scheme://, not only http/ws/grpc: database, cache and queue URLs in driver errors.
+@pytest.mark.parametrize('url, host', [
+    ('postgresql://litellm:dbPASSword-889900@litellm-postgres.svc:5432/litellm', 'litellm-postgres.svc'),
+    ('postgres://litellm:dbPASSword-889900@db.ns.svc.cluster.local:5432/x', 'db.ns.svc.cluster.local'),
+    ('postgresql+asyncpg://u:dbPASSword-889900@10.43.0.12:5432/x', '10.43.0.12'),
+    ('redis://:dbPASSword-889900@redis-master:6379/0', 'redis-master'),
+    ('rediss://default:dbPASSword-889900@cache.internal:6380', 'cache.internal'),
+    ('mysql://root:dbPASSword-889900@192.168.1.20:3306/db', '192.168.1.20'),
+    ('amqp://guest:dbPASSword-889900@rabbitmq:5672/', 'rabbitmq'),
+    ('mongodb://u:dbPASSword-889900@mongo-0.mongo.ns.svc.cluster.local:27017/db', 'mongo-0.mongo.ns.svc.cluster.local'),
+    ('mongodb+srv://u:dbPASSword-889900@cluster0.lan/db', 'cluster0.lan'),
+    ('postgresql://litellm@[fd00::12]:5432/x', 'fd00::12'),
+])
+def test_internal_hosts_of_any_scheme_are_masked(url, host):
+    masked = guard.client_error_message(f"connect to {url} failed: password authentication failed")
+    assert host not in masked and 'dbPASSword-889900' not in masked, masked
+    assert guard.REDACTED_HOST in masked and masked.endswith(' failed: password authentication failed')
+    assert masked.startswith('connect to ' + url.split('://', 1)[0] + '://' + guard.REDACTED_HOST), masked
+
+
+def test_every_internal_host_of_a_host_list_is_masked():
+    masked = guard.client_error_message('mongodb://u:p@mongo-0:27017,mongo-1.mongo.svc:27017,db.example.com:27017/db?x=1')
+    assert masked == f'mongodb://{guard.REDACTED_HOST}:27017,{guard.REDACTED_HOST}:27017,db.example.com:27017/db?x=1'
+    assert 'mongo-0' not in masked and 'mongo-1' not in masked and 'u:p@' not in masked
+
+
+@pytest.mark.parametrize('public', [
+    'postgresql://db.example.com:5432/x', 'redis://cache.example.net:6379', 'mysql://8.8.8.8:3306/db',
+    'amqps://mq.cloudamqp.com/vhost', 'mongodb+srv://cluster0.abcde.mongodb.net/db', 'ftp://ftp.example.org/pub',
+])
+def test_public_hosts_of_any_scheme_stay(public):
+    assert guard.client_error_message(f'see {public} now') == f'see {public} now'
+
+
+@pytest.mark.parametrize('text', [
+    'file:///etc/litellm/config.yaml missing',  # no host
+    'scheme-less litellm-postgres:5432 stays a bare name',  # no scheme: only addresses are masked
+    'model openai/gpt-4o and os.environ/DATABASE_URL',
+])
+def test_texts_without_a_url_host_are_unchanged(text):
+    assert guard.client_error_message(text) == text
+
+
+def test_public_url_credentials_still_follow_the_secret_rules(monkeypatch):
+    with_router(monkeypatch, [{'model_name': 'db', 'litellm_params': {'api_key': RAW_KEY}}])
+    masked = guard.client_error_message(f'postgresql://u:{RAW_KEY}@db.example.com:5432/x down')
+    assert RAW_KEY not in masked and 'db.example.com:5432/x down' in masked
+
+
 LITELLM_API_KEY_RULE = r"(?:api[_-]?key)['\"]?\s*[:=]\s*['\"]?[^\s,'\"})\]{}>]{8,}"  # LiteLLM secret_redaction
 
 
