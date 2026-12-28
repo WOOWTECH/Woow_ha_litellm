@@ -1,9 +1,6 @@
 # Woow LiteLLM
 
-> **測試版**：已提供內部版本 0.1.5，設定與資料格式仍可能調整。
->
-> **非公開散布**：只供 WOOWTECH 自有的 Home Assistant 主機使用；映像是 GHCR 的私人 package，安裝前要在
-> Supervisor 設定 `ghcr.io` 的唯讀憑證（見說明文件）。
+> **測試版**：已在 WOOW App Store 提供，設定與資料格式仍可能調整。映像預先建好、公開下載，不需要設定憑證。
 
 本 add-on 由 WOOWTECH 打包，不是 BerriAI 的官方產品；LiteLLM 是 BerriAI 的專案名稱。
 

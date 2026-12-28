@@ -1,27 +1,27 @@
 name: Publish LiteLLM add-on images
 
-# Owner decision 2026-10-09 (DESIGN v3.3): the image is PRIVATE — it carries LiteLLM's
-# enterprise code like the WOOW PaaS image — and is installed only on WOOWTECH's own Home
-# Assistant hosts, which pull it with a read:packages registry credential. Never make the
-# package public, never attach the image (or any layer of it) to a release or an artifact.
+# Owner decision 2026-10-09 (DESIGN v3.3) kept this image PRIVATE (it carries LiteLLM's enterprise code like the
+# WOOW PaaS image). Listing the add-on in the WOOW App Store reverses that: the Store and Home Assistant pull the
+# image anonymously, so the package must be PUBLIC (EXPECTED_VISIBILITY below). Switch this value only together
+# with the package visibility on GitHub. Never attach the image (or any layer of it) to a release or an artifact.
 #
 # Manual only, from main:
 #   mode=probe   pushes a tiny FROM-scratch image tagged `visibility-probe` to the package, so
 #                the package exists and its visibility can be checked before any real image is
 #                pushed (a package first published from a workflow is private; we verify, not trust).
 #   mode=publish builds amd64 exactly like ci.yml, runs the image facts and the container smoke,
-#                checks the package is private, refuses an existing version tag, pushes
+#                checks the package visibility, refuses an existing version tag, pushes
 #                <version> and checks the visibility again.
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "probe = create/check the private package; publish = build, smoke, push <version>"
+        description: "probe = create/check the package and its visibility; publish = build, smoke, push <version>"
         type: choice
         options: [publish, probe]
         default: publish
-      confirmed_private:
-        description: "Only if the API cannot report visibility: I checked on GitHub that the package is private"
+      confirmed_visibility:
+        description: "Only if the API cannot report visibility: I checked on GitHub that the package visibility is EXPECTED_VISIBILITY"
         type: boolean
         default: false
 
@@ -35,12 +35,13 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/woowtech/woow-ha-litellm-amd64
+  EXPECTED_VISIBILITY: public
   PACKAGE_API: /users/WOOWTECH/packages/container/woow-ha-litellm-amd64
 
 jobs:
   probe:
     if: inputs.mode == 'probe'
-    name: create / check the private package
+    name: create / check the package
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -62,15 +63,15 @@ jobs:
         run: |
           if vis="$(gh api "${PACKAGE_API}" --jq .visibility 2>/tmp/err)"; then
             echo "package visibility: ${vis}"
-            test "${vis}" = private || { echo "::error::package is ${vis} — set it to private on GitHub before publishing"; exit 1; }
+            test "${vis}" = "${EXPECTED_VISIBILITY}" || { echo "::error::package is ${vis}, set it to ${EXPECTED_VISIBILITY} first"; exit 1; }
           else
             echo "::warning::the workflow token cannot read the package visibility ($(head -c 200 /tmp/err))"
-            echo "::warning::check it on GitHub, then publish with confirmed_private=true"
+            echo "::warning::check it on GitHub, then publish with confirmed_visibility=true"
           fi
 
   publish:
     if: inputs.mode == 'publish'
-    name: build amd64, smoke, push (private)
+    name: build amd64, smoke, push
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -85,19 +86,19 @@ jobs:
           echo "${version}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::bad version ${version}"; exit 1; }
           echo "VERSION=${version}" >> "$GITHUB_ENV"
           tools/verify-woow-plugin.sh --offline
-      - name: package must be private, version tag must be new
+      - name: package visibility must be as expected, version tag must be new
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CONFIRMED_PRIVATE: ${{ inputs.confirmed_private }}
+          CONFIRMED_VISIBILITY: ${{ inputs.confirmed_visibility }}
         run: |
           if vis="$(gh api "${PACKAGE_API}" --jq .visibility 2>/tmp/err)"; then
             echo "package visibility: ${vis}"
-            test "${vis}" = private || { echo "::error::package is ${vis}; refusing to push"; exit 1; }
-          elif [ "${CONFIRMED_PRIVATE}" = true ]; then
+            test "${vis}" = "${EXPECTED_VISIBILITY}" || { echo "::error::package is ${vis}, expected ${EXPECTED_VISIBILITY}; refusing to push"; exit 1; }
+          elif [ "${CONFIRMED_VISIBILITY}" = true ]; then
             echo "::warning::visibility not readable by the workflow token; publishing on the operator's confirmation"
           else
             echo "::error::cannot read the package visibility ($(head -c 200 /tmp/err))"
-            echo "::error::run mode=probe first, check on GitHub, then publish with confirmed_private=true"
+            echo "::error::run mode=probe first, check on GitHub, then publish with confirmed_visibility=true"
             exit 1
           fi
           echo "${GH_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
@@ -138,13 +139,13 @@ jobs:
             | python3 -c 'import json,sys; print(json.load(sys.stdin)["digest"])')"
           echo "::notice title=published::${IMAGE}:${VERSION}@${digest}"
           echo "published ${IMAGE}:${VERSION}@${digest}" >> "$GITHUB_STEP_SUMMARY"
-      - name: still private
+      - name: visibility unchanged
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if vis="$(gh api "${PACKAGE_API}" --jq .visibility 2>/dev/null)"; then
-            echo "package visibility: ${vis}"; test "${vis}" = private
+            echo "package visibility: ${vis}"; test "${vis}" = "${EXPECTED_VISIBILITY}"
           else
-            echo "::warning::check on GitHub that ${IMAGE} is still private"
+            echo "::warning::check on GitHub that ${IMAGE} is still ${EXPECTED_VISIBILITY}"
           fi

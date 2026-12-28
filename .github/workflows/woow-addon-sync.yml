@@ -1,0 +1,58 @@
+name: WOOW addon source notification
+# Tells the WOOW App Store (WOOWTECH/Woow_HA_App_Store) that this add-on has a version it may ship. The Store
+# registry must already list this repository; until it does, the publish job fails with KeyError (harmless, but
+# red), so merge the Store registry change first. The publisher ships only the add-on's own stable Release
+# v<version> (made by woow-addon-release.yml), after re-checking the required workflows of that commit and that
+# the amd64 image of that version can be pulled anonymously from GHCR.
+# The reusable workflow is pinned to a Store commit because tests/test_config_contract.py requires every
+# reusable workflow and action to be pinned to a commit. It still checks out the Store's main tooling and
+# registry at run time, so only a change to the workflow file itself needs a new pin. The name list below must
+# match the names of ci.yml, release-train.yml, publish-litellm-addon-images.yml and woow-addon-release.yml.
+'on':
+  push:
+    branches:
+    - main
+  workflow_dispatch: {}
+  schedule:
+  - cron: 41 */6 * * *
+  workflow_run:
+    workflows:
+    - CI
+    - Release train
+    - Publish LiteLLM add-on images
+    - WOOW addon release (manual)
+    types:
+    - completed
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: woow-addon-source-notification
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      github.ref == 'refs/heads/main' && format('{0}', github.event.repository.private) == 'false' &&
+      (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.event != 'pull_request_target' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    uses: WOOWTECH/Woow_HA_App_Store/.github/workflows/woow-addon-publish.yml@9990b299435b2992b820e7c4c2e2c38412b1cc26 # main 2026-10-13
+  # Ask the Store to synchronize now instead of at its next (often hours-late)
+  # schedule. Runs only when publish wrote a new notification; the Store
+  # re-validates everything, so the dispatch carries no payload.
+  notify-store:
+    needs: publish
+    if: needs.publish.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+    - name: Send woow-addon-ready to the Store
+      env:
+        GH_TOKEN: ${{ secrets.APP_STORE_DISPATCH_TOKEN }}
+      run: |
+        if [ -z "$GH_TOKEN" ]; then
+          echo "::warning title=Store not notified::APP_STORE_DISPATCH_TOKEN is not set; the Store takes this version at its next scheduled synchronization."
+          exit 0
+        fi
+        gh api --method POST repos/WOOWTECH/Woow_HA_App_Store/dispatches -f event_type=woow-addon-ready

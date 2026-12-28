@@ -1,0 +1,68 @@
+name: WOOW addon release (manual)
+# Cuts the stable GitHub Release v<version> that the WOOW App Store ships (the Store ships only a stable Release of
+# the add-on's own), by calling the Store's reusable release workflow for this commit. Start it by hand on main once
+# CI and Release train have passed on this commit and the amd64 image of litellm/config.yaml's version is public.
+# The Store's release step reads neither CI nor images, so the gate job below does, with the same anonymous GHCR
+# request the Store makes before it takes a version. The Store's registry must already list this repository.
+# A Release made with the workflow token starts no other workflow, so woow-addon-sync.yml listens for this
+# workflow's name. A version that already has its Release is left alone, so re-running is harmless.
+'on':
+  workflow_dispatch: {}
+permissions: {}
+concurrency:
+  group: woow-addon-release
+  cancel-in-progress: false
+jobs:
+  gate:
+    name: CI passed and the image is public
+    if: github.ref == 'refs/heads/main' && format('{0}', github.event.repository.private) == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (Node 24)
+        with:
+          persist-credentials: false
+      - name: CI and Release train passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for workflow in ci.yml release-train.yml; do
+            passed=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow}/runs?head_sha=${GITHUB_SHA}&status=success&per_page=100" \
+              --jq '[.workflow_runs[] | select(.event != "pull_request" and .event != "pull_request_target")] | length')
+            if [ "$passed" -lt 1 ]; then
+              echo "::error::no successful run of ${workflow} on ${GITHUB_SHA} outside a pull request; let it finish or run it first"
+              exit 1
+            fi
+          done
+      - name: The image of the manifest version can be read anonymously
+        run: |
+          set -euo pipefail
+          accept='application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json'
+          template=$(sed -n 's/^image: *//p' litellm/config.yaml)
+          version=$(sed -n 's/^version: *//p' litellm/config.yaml)
+          echo "${version}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::bad version ${version}"; exit 1; }
+          arches=$(awk '/^arch:/ {f=1; next} f && /^  - / {print $2; next} f {exit}' litellm/config.yaml)
+          test -n "${arches}" || { echo "::error::no arch list in litellm/config.yaml"; exit 1; }
+          for arch in ${arches}; do
+            reference="${template//\{arch\}/$arch}"
+            repository="${reference#ghcr.io/}"
+            if ! token=$(curl -fsSL "https://ghcr.io/token?scope=repository:${repository}:pull" \
+                | python3 -c 'import json, sys; print(json.load(sys.stdin)["token"])'); then
+              echo "::error::${reference} has no anonymous pull token; the package is not public"
+              exit 1
+            fi
+            if ! curl -fsSL -o /dev/null -H "Authorization: Bearer ${token}" -H "Accept: ${accept}" \
+                "https://ghcr.io/v2/${repository}/manifests/${version}"; then
+              echo "::error::${reference}:${version} cannot be read anonymously; publish it and make the package public first"
+              exit 1
+            fi
+          done
+  release:
+    needs: gate
+    permissions:
+      contents: write
+    uses: WOOWTECH/Woow_HA_App_Store/.github/workflows/woow-addon-release.yml@e8212066f29c7154b52ad4c72dacd88e4eb6d7a0 # main 2026-11-06

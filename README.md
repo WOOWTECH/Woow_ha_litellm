@@ -1,11 +1,10 @@
 # Woow LiteLLM（Home Assistant add-on）
 
-**狀態：內部測試版 0.1.5（experimental）。**
+**狀態：測試版 0.1.17（experimental），已在 [WOOW App Store](https://github.com/WOOWTECH/Woow_HA_App_Store) 上架。**
 
-> **非公開散布**：映像（`ghcr.io/woowtech/woow-ha-litellm-amd64`）是 GHCR 的私人 package，只供 WOOWTECH
-> 自有的 Home Assistant 主機使用（負責人 2026-10-09 決定）。映像直接以 BerriAI 官方的 `litellm-non_root`
-> 為底、保留 enterprise 程式碼（與 Woow PaaS 相同），所以不公開散布。這個 repo 是公開的，只放我們自己的
-> MIT 程式碼與 Woow 外掛副本，不含任何上游檔案。
+> 映像（`ghcr.io/woowtech/woow-ha-litellm-amd64`）是 GHCR 的公開 package，Home Assistant 匿名下載。映像直接以
+> BerriAI 官方的 `litellm-non_root` 為底、保留 enterprise 程式碼（與 Woow PaaS 相同，enterprise 目錄另有 BerriAI 的
+> 專屬授權）。這個 repo 只放我們自己的 MIT 程式碼與 Woow 外掛副本，不含任何上游檔案。
 
 把 [LiteLLM](https://github.com/BerriAI/litellm) 打包成 Home Assistant add-on。功能與 WOOW PaaS 上的 LiteLLM 對齊：
 
@@ -17,8 +16,8 @@
 
 ## 安裝
 
-映像預先建好（`ghcr.io/woowtech/woow-ha-litellm-amd64`，私人），不在 Home Assistant 上建置。
-HA 主機要先在 Supervisor 設定 `ghcr.io` 的唯讀憑證才拉得到（見 `litellm/DOCS.md`）。
+從 WOOW App Store 安裝（`https://github.com/WOOWTECH/Woow_HA_App_Store`）。映像預先建好
+（`ghcr.io/woowtech/woow-ha-litellm-amd64`，公開），不在 Home Assistant 上建置，也不需要設定憑證（見 `litellm/DOCS.md`）。
 
 ## 目錄
 
@@ -43,5 +42,5 @@ tools/sync-woow-plugin.sh <commit>     # 外掛改版：先改 woow-paas-charts�
 
 ## 授權
 
-本 repo 的程式碼為 MIT（`LICENSE`）。映像含上游 LiteLLM（MIT，enterprise 目錄另有專屬授權）等第三方軟體，
-只在 WOOWTECH 內部使用。
+本 repo 的程式碼為 MIT（`LICENSE`）。映像含上游 LiteLLM（MIT，enterprise 目錄另有 BerriAI 的專屬授權）等第三方軟體，
+各自依其授權條款。

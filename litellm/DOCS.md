@@ -1,11 +1,10 @@
 # Woow LiteLLM
 
-> **測試版（experimental）**：已提供內部版本，設定與資料格式在 0.1.x 期間仍可能調整。
+> **測試版（experimental）**：已在 WOOW App Store 提供，設定與資料格式在 0.1.x 期間仍可能調整。
 
-> **非公開散布**：本 add-on 只供 WOOWTECH 自有的 Home Assistant 主機使用。映像放在 GHCR 的**私人** package
-> （`ghcr.io/woowtech/woow-ha-litellm-amd64`），安裝前要先在 Supervisor 設定 `ghcr.io` 的唯讀憑證
-> （見下方「安裝前：映像憑證」）。映像直接以 BerriAI 的官方映像為底，內含 LiteLLM 的 enterprise 程式碼，
-> 與 Woow PaaS 相同，因此不對外散布。
+> 映像預先建好，放在 GHCR 的公開 package（`ghcr.io/woowtech/woow-ha-litellm-amd64`），Supervisor 匿名下載，
+> 不需要設定任何憑證。映像以 BerriAI 的官方映像為底，內含 LiteLLM 的 enterprise 程式碼（與 Woow PaaS 相同；
+> enterprise 目錄另有 BerriAI 的專屬授權）。
 
 本 add-on 由 WOOWTECH 打包，不是 BerriAI 的官方產品；LiteLLM 是 BerriAI 的專案名稱。
 
@@ -17,34 +16,21 @@ LiteLLM 版本與 Woow PaaS 相同（1.104.0），一起升版；也帶同一套
 - Home Assistant **2026.5.0 以上**（較舊的 Core 會把 add-on 的設定值給一般使用者看，所以不允許安裝）。
 - 只支援 **amd64**。
 - 記憶體：LiteLLM 加資料庫閒置時約 0.7–1 GB；建議主機有 4 GB 以上，2 GB 的主機不建議。
-- 第一次下載映像約 500 MB。
+- 第一次下載映像約 730 MB（壓縮後），解開後在主機上約占 3.2 GB；安裝前請確認 HA 的資料磁碟還有 4 GB 以上可用。
 
-## 安裝前：映像憑證
+## 安裝
 
-映像是私人的，Supervisor 要有 `ghcr.io` 的讀取憑證才拉得到。**請先讀完這一段再設定。**
+1. 加入 WOOW App Store：設定 → 應用程式 → 應用程式商店 → 右上角選單 →「Repositories」，在開啟的頁面按「+ 新增」，
+   填入 `https://github.com/WOOWTECH/Woow_HA_App_Store`（或在 HA 終端機執行
+   `ha store add https://github.com/WOOWTECH/Woow_HA_App_Store`）。
+2. 在商店清單找到 Woow LiteLLM，按安裝。
+3. 安裝完成後，在 add-on 的「資訊」分頁打開「在側邊欄顯示」（預設是關的，關著時側邊欄不會出現「LiteLLM」；
+   也可以用同一頁的「開啟網頁介面」）。建議一併打開「Watchdog」。
 
-- **影響範圍**：Supervisor 的 registry 憑證是以主機名稱套用的，設了 `ghcr.io` 之後，這台 HA 從 `ghcr.io`
-  拉的**所有**映像都會帶這組憑證，包括 HA 自身（Core、Supervisor、外掛基底）、Woow MCP add-on 與商店裡其他放在
-  `ghcr.io` 的 add-on。憑證錯了或被撤銷，這些映像的更新都可能失敗。
-- **權杖**：只能用**服務帳號**建立的 GitHub **classic** token，權限**只勾 `read:packages`**，**不設到期日**
-  （到期後整台 HA 從 `ghcr.io` 的更新都會失敗）。不要用個人帳號的權杖，也不要多給任何權限。
-- 權杖只存在 Supervisor，不要寫進 add-on 的設定、自動化或任何檔案。
-
-步驟：
-
-1. 以服務帳號建立上述 classic token（只有 `read:packages`、不設到期）。
-2. 在 HA 加入憑證：設定 → 應用程式 → 安裝應用程式 → 右上角選單 →「Registries」→ 新增，
-   伺服器 `ghcr.io`、使用者名稱填服務帳號、密碼填權杖；或在 HA 的終端機執行
-   `ha docker registries add ghcr.io --username <服務帳號> --password <權杖>`（CLI 2026.09.0）。
-3. **設好後立刻試拉兩支公開映像，確認沒有被擋**（例如在 HA 終端機或有 Docker 的主機上，以同一組憑證）：
-   - HA 的基底映像 `ghcr.io/home-assistant/amd64-base`；
-   - 任一支已安裝的 Woow MCP 映像，例如 `ghcr.io/woowtech/amd64-mcp-odoo`。
-   兩者都要拉得到；任何一個失敗就先回復（見下）再查原因。
-4. 加入本 repository（不在 Woow 商店上架）：設定 → 應用程式 → 安裝應用程式 → 右上角選單 →「Repositories」，
-   加入 `https://github.com/WOOWTECH/Woow_ha_litellm`，再從商店清單安裝 Woow LiteLLM。
-
-**出事時回復**：在 HA 終端機執行 `ha docker registries remove ghcr.io`，HA 自身與公開的 add-on 會回到匿名拉取；
-Woow LiteLLM 之後就無法更新或重新安裝，直到憑證修好為止。
+**之前裝過私人測試版的主機**：當時為了拉私人映像在 Supervisor 加過 `ghcr.io` 的憑證；映像公開後不再需要。
+這組憑證會套用到這台 HA 從 `ghcr.io` 拉的所有映像，沒有其他用途的話建議移除：在 HA 終端機執行
+`ha docker registries remove ghcr.io`。直接加入本 repository（`https://github.com/WOOWTECH/Woow_ha_litellm`）
+安裝的舊版與商店版是不同的 add-on（slug 前綴不同，設定與資料不互通），同一台 HA 只裝其中一個；要改用商店版請先做完整備份。
 
 ## 第一次啟動
 
@@ -53,6 +39,10 @@ Woow LiteLLM 之後就無法更新或重新安裝，直到憑證修好為止。
 1. 自動產生 master key、salt key、資料庫密碼、後台密碼，存在 `/data/secrets`。
 2. 建立資料庫並套用 LiteLLM 的全部 migration（第一次約 2–5 分鐘，期間側邊欄顯示「LiteLLM 啟動中」）。
 3. 啟動 LiteLLM。
+
+第一次啟動的日誌裡會出現幾行 PostgreSQL 的 `relation ... does not exist`，以及 LiteLLM 的
+`prisma schema out of sync with db`；這是建立資料表與索引的過程，幾秒後會看到 `woow-spendlogs-indexes: index ... built`，
+不是安裝失敗。
 
 **後台帳號**預設 `admin`；**後台密碼**與 **master key** 在 Home Assistant 2026.5.0、Supervisor 2026.07.0
 以上時，會自動寫回 add-on 的「設定」分頁（只寫一次）。只有 HA 管理員看得到設定分頁。
@@ -66,6 +56,8 @@ Woow LiteLLM 之後就無法更新或重新安裝，直到憑證修好為止。
 
 側邊欄的「LiteLLM」直接開啟 LiteLLM 管理介面，用上面的後台帳號密碼登入（HA 預設登入有效 4 小時，Woow PaaS 預設 24 小時；可在設定調整）。
 
+- 登入後 LiteLLM 會顯示紅色橫幅，建議設定 `general_settings.disable_env_credential_login`，以及「有新版本」的提示：
+  本 add-on 以環境變數提供後台帳號，LiteLLM 版本與 Woow PaaS 一起升級，這兩個提示都是預期的，可以忽略。
 - 某次開機若在 60 秒內取不到側邊欄位址，那次會改顯示說明頁；**重新啟動 add-on** 即可恢復。
 - 安全提醒：側邊欄與 HA 前端同源，HA 前端上的其他腳本（自訂卡片、其他 add-on 的頁面）理論上讀得到後台登入。
   請只安裝可信任的自訂元件與 add-on；需要長時間操作時改用區網或 Cloudflare Tunnel 開啟。

@@ -6,8 +6,8 @@ name: Release train
 # `enforcement`, not here: in phase 1 only the products' hard rules fail, everything
 # else is a warning annotation. To bypass a hard rule, add an exception with a reason
 # and an expiry date to the manifest (a reviewed pull request).
-# This add-on is not in the Woow HA App Store (private image), so nothing else re-checks
-# the LiteLLM base digest and the Woow plugin lock and copies against the manifest.
+# The WOOW App Store registry lists this workflow in required_workflows, so a version whose
+# commit fails it is not shipped.
 
 on:
   push:
